@@ -51,6 +51,7 @@ struct Mesh {
     // BVH
     std::vector<BVHNode> bvhNodes;
     std::vector<int>     bvhTriOrder; // triangle indices in BVH traversal order
+    std::vector<int>     triangleMaterialIDs; // Material index per triangle (face)
 
     // Wireframe BVH boxes (for debug visualization)
     GLuint bvhVAO = 0, bvhVBO = 0;

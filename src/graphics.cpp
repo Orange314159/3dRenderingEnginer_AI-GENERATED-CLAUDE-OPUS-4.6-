@@ -199,18 +199,26 @@ void updateRaytraceMesh(RaytraceResources& res, const Mesh& mesh) {
     res.triCount = mesh.vertexCount / 3;
     res.bvhNodeCount = (int)mesh.bvhNodes.size();
 
-    // 1. Pack Triangles (Position + Normal interleaved, 6 vec4s per triangle)
-    // Layout: [v0.pos, v0.norm, v1.pos, v1.norm, v2.pos, v2.norm]
-    // We must reorder triangles according to mesh.bvhTriOrder
+    // 1. Pack Triangles (Pos + Norm + Meta, 7 vec4s per triangle)
+    // Layout per triangle: [v0.pos, v0.norm, v1.pos, v1.norm, v2.pos, v2.norm, triMeta]
+    // triMeta.x = materialID
     std::vector<glm::vec4> triBuffer;
-    triBuffer.reserve(res.triCount * 6);
+    triBuffer.reserve(res.triCount * 7);
+
+    auto intAsFloat = [](int v) -> float {
+        float f; std::memcpy(&f, &v, sizeof(f)); return f;
+    };
 
     for (int triIdx : mesh.bvhTriOrder) {
+        // Vertices
         for (int v = 0; v < 3; v++) {
             const Vertex& vert = mesh.vertices[triIdx * 3 + v];
             triBuffer.push_back(glm::vec4(vert.position, 0.0f));
             triBuffer.push_back(glm::vec4(vert.normal,   0.0f));
         }
+        // Triangle Metadata
+        int matID = mesh.triangleMaterialIDs[triIdx];
+        triBuffer.push_back(glm::vec4(intAsFloat(matID), 0.0f, 0.0f, 0.0f));
     }
 
     glBindBuffer(GL_SHADER_STORAGE_BUFFER, res.triSSBO);
@@ -220,10 +228,6 @@ void updateRaytraceMesh(RaytraceResources& res, const Mesh& mesh) {
     // Shader expects 3 vec4s per node
     std::vector<glm::vec4> bvhBuffer;
     bvhBuffer.reserve(res.bvhNodeCount * 3);
-
-    auto intAsFloat = [](int v) -> float {
-        float f; std::memcpy(&f, &v, sizeof(f)); return f;
-    };
 
     for (const auto& node : mesh.bvhNodes) {
         // [0] = min.xyz, left

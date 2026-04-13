@@ -34,8 +34,15 @@ target_link_libraries(${PROJECT_NAME}
     glfw
 )
 
-# 6. Copy Shaders to Build Folder (So the app can find them)
-file(COPY shaders DESTINATION ${CMAKE_BINARY_DIR})
+# 6. Copy Shaders and Assets to Build Folder (Post-Build)
+add_custom_command(TARGET ${PROJECT_NAME} POST_BUILD
+    COMMAND ${CMAKE_COMMAND} -E copy_directory
+    ${CMAKE_SOURCE_DIR}/shaders ${CMAKE_BINARY_DIR}/shaders
+    COMMENT "Copying shaders to build directory..."
+)
 
-# 7. Copy Assets to Build Folder
-file(COPY assets DESTINATION ${CMAKE_BINARY_DIR})
+add_custom_command(TARGET ${PROJECT_NAME} POST_BUILD
+    COMMAND ${CMAKE_COMMAND} -E copy_directory
+    ${CMAKE_SOURCE_DIR}/assets ${CMAKE_BINARY_DIR}/assets
+    COMMENT "Copying assets to build directory..."
+)

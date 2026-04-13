@@ -40,6 +40,7 @@ Mesh loadOBJ(const std::string& filepath) {
     std::vector<glm::vec3> positions;
     std::vector<glm::vec3> normals;
     std::vector<glm::vec2> texCoords;
+    int currentMat = 0;
 
     std::string line;
     while (std::getline(file, line)) {
@@ -59,6 +60,13 @@ Mesh loadOBJ(const std::string& filepath) {
             glm::vec2 t;
             iss >> t.x >> t.y;
             texCoords.push_back(t);
+        } else if (prefix == "g" || prefix == "o") {
+            std::string name;
+            iss >> name;
+            if (name.find("Glass") != std::string::npos)    currentMat = 1;
+            else if (name.find("Mirror") != std::string::npos) currentMat = 2;
+            else if (name.find("Emissive") != std::string::npos) currentMat = 3;
+            else currentMat = 0;
         } else if (prefix == "f") {
             // Parse face — supports v, v/vt, v/vt/vn, v//vn
             std::string token;
@@ -101,6 +109,7 @@ Mesh loadOBJ(const std::string& filepath) {
                 mesh.vertices.push_back(faceVerts[0]);
                 mesh.vertices.push_back(faceVerts[i]);
                 mesh.vertices.push_back(faceVerts[i + 1]);
+                mesh.triangleMaterialIDs.push_back(currentMat);
             }
         }
     }

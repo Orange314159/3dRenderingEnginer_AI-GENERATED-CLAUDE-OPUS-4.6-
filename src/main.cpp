@@ -27,9 +27,18 @@ int main() {
         return -1;
     }
 
-    // ---- Environment: Only White Box mesh for now ----
-    std::string modelPath = "assets/model.obj";
-    std::cout << "[main] Loading simplified scene mesh: " << modelPath << "\n";
+    // ---- Assets & Scenes ----
+    std::vector<std::string> assetPaths = {
+        "assets/model.obj",
+        "assets/prism_mirror.obj",
+        "assets/lights.obj",
+        "assets/hall_mirrors.obj"
+    };
+    int  assetIndex = 0;
+    bool assetReloadRequested = false;
+
+    std::string modelPath = assetPaths[assetIndex];
+    std::cout << "[main] Initial scene: " << modelPath << "\n";
     
     Mesh mesh = loadOBJ(modelPath);
     if (mesh.vertexCount > 0) {
@@ -48,8 +57,6 @@ int main() {
 
     RenderMode renderMode = RenderMode::Raster;
     bool       wireframe  = false;
-    bool       reloadMesh = false; // dummy for input
-    int        dummyIdx   = 0;     // dummy for input
 
     // Path tracing accumulation
     int       frameCount = 0;
@@ -68,8 +75,29 @@ int main() {
         lastFrame          = currentFrame;
 
         glfwPollEvents();
-        // Asset switching disabled for simplicity as requested
-        processInput(window, camera, renderMode, wireframe, dummyIdx, reloadMesh, dt);
+        processInput(window, camera, renderMode, wireframe, assetIndex, assetReloadRequested, dt);
+
+        if (assetReloadRequested) {
+            assetReloadRequested = false;
+            // Wrap index
+            if (assetIndex < 0) assetIndex = (int)assetPaths.size() - 1;
+            if (assetIndex >= (int)assetPaths.size()) assetIndex = 0;
+
+            std::string path = assetPaths[assetIndex];
+            std::cout << "[main] Reloading asset: " << path << "\n";
+            
+            // Clean up old GPU buffers if necessary (existing Mesh doesn't have a destructor)
+            // For now, we'll just reload. Continuous reloading might leak GL buffers, 
+            // but for few swaps it's fine.
+            mesh = loadOBJ(path);
+            if (mesh.vertexCount > 0) {
+                normalizeMesh(mesh);
+                uploadMeshToGPU(mesh);
+                buildBVH(mesh);
+                updateRaytraceMesh(raytrace, mesh);
+                frameCount = 0; // Reset accumulation
+            }
+        }
 
         int fbW, fbH;
         glfwGetFramebufferSize(window, &fbW, &fbH);
